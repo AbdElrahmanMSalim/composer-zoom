@@ -14,7 +14,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'runtime', 'composerZo
 
 const IDE_PARTS = '.part.editor, .part.activitybar, .part.sidebar, .part.panel'
 const DEFAULT_COMPOSER =
-  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root'
+  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input'
 
 // The generated file is the prelude and the runtime concatenated, so the seam
 // between them needs covering too: settings assigned straight onto the stub
@@ -363,6 +363,18 @@ check('settles from empty after one write each', simulateStarts(5, []).writes, 2
 check('no writes once both are registered', simulateStarts(5, [OTHER, OWN]).writes, 0)
 check('no writes in the reverse order either', simulateStarts(5, [OWN, OTHER]).writes, 0)
 check('a stale path costs at most one write', simulateStarts(5, ['file:///old/composer-zoom.js', OTHER]).writes, 1)
+
+group('Agents window page patch')
+const { withPatch, withoutPatch, isPatched } = require('../out/moltenHtml')
+const MOLTEN_PAGE = '<!doctype html>\n<html>\n  <head>\n    <title>Cursor</title>\n  </head>\n  <body></body>\n</html>\n'
+const PATCHED = withPatch(MOLTEN_PAGE)
+check('marks the page as patched', isPatched(PATCHED), true)
+check('loads the script before </head>', /<script type="module" src="\.\/composer-zoom\.js"><\/script>[\s\S]*<\/head>/.test(PATCHED), true)
+check('patching twice changes nothing', withPatch(PATCHED), PATCHED)
+check('unpatching restores the page exactly', withoutPatch(PATCHED), MOLTEN_PAGE)
+const WITH_SMART_RTL = MOLTEN_PAGE.replace('</head>', '<!-- Smart RTL Start --><script type="module" src="./smart-rtl.js"></script><!-- Smart RTL End -->\n  </head>')
+check("leaves Smart RTL's patch alone", withoutPatch(withPatch(WITH_SMART_RTL)), WITH_SMART_RTL)
+check('a page with no </head> is left alone', withPatch('<div></div>'), '<div></div>')
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`)
 process.exit(failures === 0 ? 0 : 1)

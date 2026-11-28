@@ -9,6 +9,7 @@ const RUNTIME_SOURCE_PATH = path.join('runtime', 'composerZoom.js')
 
 export interface RuntimeWriteResult {
   filePath: string
+  contents: string
   didChange: boolean
 }
 
@@ -27,7 +28,7 @@ export const buildConfigPrelude = (config: RuntimeConfig): string =>
     '',
   ].join('\n')
 
-const readExisting = async (filePath: string): Promise<string | null> => {
+export const readExisting = async (filePath: string): Promise<string | null> => {
   try {
     return await fs.readFile(filePath, 'utf-8')
   } catch {
@@ -47,9 +48,9 @@ export const writeRuntimeFile = async (
   const directory = context.globalStorageUri.fsPath
   const filePath = path.join(directory, GENERATED_FILE_NAME)
 
-  if ((await readExisting(filePath)) === contents) return { filePath, didChange: false }
+  if ((await readExisting(filePath)) === contents) return { filePath, contents, didChange: false }
 
   await fs.mkdir(directory, { recursive: true })
   await fs.writeFile(filePath, contents, 'utf-8')
-  return { filePath, didChange: true }
+  return { filePath, contents, didChange: true }
 }

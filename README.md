@@ -33,7 +33,7 @@ The one-time reload prompt comes from Custom UI Style applying the patch. After 
 | `composerZoom.minZoom` | `1` | Lower bound, so the composer can't shrink out of sight |
 | `composerZoom.maxZoom` | `3` | Upper bound, so the composer can't overflow the window |
 | `composerZoom.separatePerWindow` | `true` | Keep separate levels for the IDE and Agents windows; turn off to share one |
-| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root` | Elements to zoom; change only if a Cursor update renames one |
+| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input` | Elements to zoom; change only if a Cursor update renames one |
 | `composerZoom.modifiers` | `[]` | Required modifiers. Empty means the platform default |
 | `composerZoom.growKey` | `Equal` | [`KeyboardEvent.code`](https://developer.mozilla.org/docs/Web/API/UI_Events/Keyboard_event_code_values) that grows |
 | `composerZoom.shrinkKey` | `Minus` | `KeyboardEvent.code` that shrinks |
@@ -65,6 +65,8 @@ A Cursor update replaces the application files and removes the patch. Custom UI 
 Because Cursor's DOM is internal and unversioned, a future release could rename any of the elements the default selector names. The `composerZoom.selector` setting exists as an escape hatch so you don't have to wait for an extension update.
 
 The default names three elements because Cursor's two layouts differ. The classic workbench wraps the replies and the input together in the chat pane, so one name covers both. The Agents window is a separate bundle that mounts the conversation and the prompt input as siblings, so each is named: `.composer-react-transcript-root` for the replies and `.agent-prompt-input-root` for the input. Nothing is zoomed twice: `zoom` compounds down the tree, so any element that sits inside another match — the conversation root inside the IDE chat pane, for instance — is excluded from the rule. That holds for selectors you add yourself too.
+
+Cursor 3.32 rebuilt the Agents window again, so the default also names `.mg-transcript-scroller` for its replies and `.ui-prompt-input` for its input. That window loads its own page, which Custom UI Style doesn't patch, so Composer Zoom patches it itself: it copies the script next to `molten/dist/renderer/index.html` in Cursor's install folder and adds one marked `<script>` tag. A Cursor update drops the tag; Composer Zoom adds it back when it next starts in an editor window and asks you to restart.
 
 Right after Cursor updates itself, it may warn that your installation "appears to be corrupt". Cursor reads the checksums of its own files once at launch, and Custom UI Style re-patches those files during the session that follows an update, so for the rest of that session the two disagree. Quitting Cursor and starting it again clears the warning; the files on disk and the checksums beside them already match by then. Nothing is broken, and the warning is not specific to this extension — any extension that patches the workbench produces it.
 

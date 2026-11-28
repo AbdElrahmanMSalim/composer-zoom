@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Works in Cursor 3.32's Agents window. That window is drawn by a separate renderer, "molten", whose page Custom UI Style does not patch, so the shortcut did nothing there. Composer Zoom now copies its script next to molten's `index.html` and adds one marked `<script>` tag to it. A Cursor update replaces the page; Composer Zoom puts the tag back the next time it starts and asks for a restart
+- The default `composerZoom.selector` adds the Agents window's replies (`.mg-transcript-scroller`) and prompt input (`.ui-prompt-input`). If you changed the setting yourself, add those two names to it
+- **Composer Zoom: Remove Injected Script** and uninstalling both take the tag and the script back out of the Agents window
+
 ## 0.1.4
 
 - Composer Zoom now keeps its entry in Custom UI Style's `custom-ui-style.external.imports` wherever it already is, instead of moving it to the end on every start. Another extension that registers the same way would move its own entry back, so the two rewrote the setting on each launch and Custom UI Style kept asking to apply the change. The setting is now written only when our entry is missing or points at an old location, and a stale path is replaced in place
