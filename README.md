@@ -68,6 +68,8 @@ The default names three elements because Cursor's two layouts differ. The classi
 
 Cursor 3.32 rebuilt the Agents window again, so the default also names `.mg-transcript-scroller` for its replies and `.ui-prompt-input` for its input. That window loads its own page, which Custom UI Style doesn't patch, so Composer Zoom patches it itself: it copies the script next to `molten/dist/renderer/index.html` in Cursor's install folder and adds one marked `<script>` tag. A Cursor update drops the tag; Composer Zoom adds it back when it next starts in an editor window and asks you to restart.
 
+In the Agents window the chat is enlarged through Cursor's own text-size variables rather than CSS `zoom`, because `zoom` throws off where that window opens its menus. Text and line spacing grow; icons and padding stay as they are.
+
 Right after Cursor updates itself, it may warn that your installation "appears to be corrupt". Cursor reads the checksums of its own files once at launch, and Custom UI Style re-patches those files during the session that follows an update, so for the rest of that session the two disagree. Quitting Cursor and starting it again clears the warning; the files on disk and the checksums beside them already match by then. Nothing is broken, and the warning is not specific to this extension — any extension that patches the workbench produces it.
 
 ## Development

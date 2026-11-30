@@ -147,8 +147,42 @@
     return `${outermost} { zoom: ${zoom}; }`
   }
 
+  // Cursor 3.32's Agents window ("molten") anchors its menus with Floating UI,
+  // which compares an element's on-screen size with its CSS size to undo
+  // transforms. CSS `zoom` makes the two differ, so a menu opened from a
+  // zoomed button lands at its position divided by the zoom, far from the
+  // button. That window sizes all of its text through these variables, so it
+  // is scaled through them instead: text grows, geometry stays honest.
+  const isMoltenWindow = Boolean(window.location && window.location.protocol === 'cursor-file:')
+  const TYPE_SCALE = ['xs', 'sm', 'base', 'lg', 'xl', 'transcript']
+  const TYPE_VARIABLES = TYPE_SCALE.flatMap((size) => [
+    `--cursor-font-size-${size}`,
+    `--cursor-line-height-${size}`,
+  ])
+
+  // Read from just outside the first zoomed element, which inherits Cursor's
+  // own values (the user's chat text size included) without our override.
+  const readTypeScale = () => {
+    const match = document.querySelector(config.selector)
+    const source = (match && match.parentElement) || document.documentElement
+    const style = window.getComputedStyle(source)
+    return TYPE_VARIABLES.map((name) => [name, Number.parseFloat(style.getPropertyValue(name))]).filter(
+      ([, value]) => Number.isFinite(value),
+    )
+  }
+
+  const buildTypeRule = (zoom) => {
+    const selectors = listSelectors(config.selector)
+    const exclusions = selectors.map((part) => `:not(${part} *)`).join('')
+    const outermost = selectors.map((part) => part + exclusions).join(', ')
+    const declarations = readTypeScale()
+      .map(([name, value]) => `${name}: ${snapZoom(value * zoom)}px !important;`)
+      .join(' ')
+    return `${outermost} { ${declarations} }`
+  }
+
   const renderZoom = (zoom) => {
-    getStyleElement().textContent = buildRule(zoom)
+    getStyleElement().textContent = isMoltenWindow ? buildTypeRule(zoom) : buildRule(zoom)
   }
 
   const applyStoredZoom = () => {
@@ -214,6 +248,9 @@
       if (getStorageKey() !== appliedStorageKey) applyStoredZoom()
 
       const hasComposer = Boolean(document.querySelector(config.selector))
+      // The type scale is read from around the composer, so render again once
+      // it exists rather than keep values read from the empty page.
+      if (hasComposer && isMoltenWindow) applyStoredZoom()
       if (hasComposer || Date.now() - startedAt > RESOLVE_TIMEOUT_MS) {
         window.clearInterval(timer)
       }

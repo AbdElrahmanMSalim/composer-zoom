@@ -28,6 +28,7 @@ const createEnv = ({
   config = null,
   viaPrelude = false,
   prefix = '',
+  molten = false,
 } = {}) => {
   const elements = {}
   const listeners = {}
@@ -52,8 +53,19 @@ const createEnv = ({
     head: { appendChild: (element) => { elements[element.id] = element } },
     createElement: () => ({ id: '', textContent: '' }),
     getElementById: (id) => elements[id] || null,
-    querySelector: (selector) => (present.has(selector) ? { selector } : null),
+    querySelector: (selector) => (present.has(selector) ? { selector, parentElement: {} } : null),
     addEventListener: addListener,
+    documentElement: {},
+  }
+
+  // Cursor's own text sizes, as the Agents window defines them.
+  const TYPE_SCALE = {
+    '--cursor-font-size-sm': '12px',
+    '--cursor-line-height-sm': '16px',
+    '--cursor-font-size-base': '13px',
+    '--cursor-line-height-base': '18px',
+    '--cursor-font-size-transcript': '15px',
+    '--cursor-line-height-transcript': '24px',
   }
 
   const window = {
@@ -65,6 +77,8 @@ const createEnv = ({
     addEventListener: addListener,
     setInterval: (fn) => { intervalFn = fn; return 1 },
     clearInterval: () => { intervalFn = null },
+    getComputedStyle: () => ({ getPropertyValue: (name) => TYPE_SCALE[name] ?? '' }),
+    ...(molten ? { location: { protocol: 'cursor-file:' } } : {}),
   }
 
   if (config && !viaPrelude) window.__composerZoomConfig = config
@@ -363,6 +377,21 @@ check('settles from empty after one write each', simulateStarts(5, []).writes, 2
 check('no writes once both are registered', simulateStarts(5, [OTHER, OWN]).writes, 0)
 check('no writes in the reverse order either', simulateStarts(5, [OWN, OTHER]).writes, 0)
 check('a stale path costs at most one write', simulateStarts(5, ['file:///old/composer-zoom.js', OTHER]).writes, 1)
+
+group('Agents window (molten)')
+{
+  const env = createEnv({ hasParts: false, molten: true })
+  check('scales text variables instead of zooming', env.css().includes('zoom:'), false)
+  check('scales the transcript size', env.css().includes('--cursor-font-size-transcript: 25.5px !important;'), true)
+  check('scales line heights with it', env.css().includes('--cursor-line-height-transcript: 40.8px !important;'), true)
+  check('skips variables Cursor does not define', env.css().includes('--cursor-font-size-xl'), false)
+  env.press('Equal')
+  check('a keypress rescales them', env.css().includes('--cursor-font-size-transcript: 27px !important;'), true)
+}
+{
+  const env = createEnv({ hasParts: false })
+  check('the classic workbench still uses zoom', env.zoom(), '1.7')
+}
 
 group('Agents window page patch')
 const { withPatch, withoutPatch, isPatched } = require('../out/moltenHtml')

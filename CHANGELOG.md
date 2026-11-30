@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed menus in Cursor's Agents window, such as the model picker, opening far from their button and closing as soon as the mouse was released. That window positions menus by comparing an element's on-screen size with its CSS size, which CSS `zoom` throws off. The Agents window is now enlarged through Cursor's own text-size variables instead: text and line spacing grow, icons and padding keep their size, and menus stay where they belong. The IDE window still uses `zoom`
+
 ## 0.2.0
 
 - Works in Cursor 3.32's Agents window. That window is drawn by a separate renderer, "molten", whose page Custom UI Style does not patch, so the shortcut did nothing there. Composer Zoom now copies its script next to molten's `index.html` and adds one marked `<script>` tag to it. A Cursor update replaces the page; Composer Zoom puts the tag back the next time it starts and asks for a restart
