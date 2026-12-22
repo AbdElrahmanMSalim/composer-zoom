@@ -14,7 +14,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'runtime', 'composerZo
 
 const IDE_PARTS = '.part.editor, .part.activitybar, .part.sidebar, .part.panel'
 const DEFAULT_COMPOSER =
-  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input'
+  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]'
 
 // The generated file is the prelude and the runtime concatenated, so the seam
 // between them needs covering too: settings assigned straight onto the stub
@@ -29,6 +29,8 @@ const createEnv = ({
   viaPrelude = false,
   prefix = '',
   molten = false,
+  extra = [],
+  styleSheets = [],
 } = {}) => {
   const elements = {}
   const listeners = {}
@@ -37,6 +39,7 @@ const createEnv = ({
 
   if (hasParts) present.add(IDE_PARTS)
   if (hasComposer) present.add(config?.selector ?? DEFAULT_COMPOSER)
+  for (const selector of extra) present.add(selector)
 
   // Listeners are collected rather than replaced so a second injection would be
   // visible as a doubled effect instead of silently overwriting the first.
@@ -56,6 +59,7 @@ const createEnv = ({
     querySelector: (selector) => (present.has(selector) ? { selector, parentElement: {} } : null),
     addEventListener: addListener,
     documentElement: {},
+    styleSheets,
   }
 
   // Cursor's own text sizes, as the Agents window defines them.
@@ -66,6 +70,9 @@ const createEnv = ({
     '--cursor-line-height-base': '18px',
     '--cursor-font-size-transcript': '15px',
     '--cursor-line-height-transcript': '24px',
+    '--rte-font-size-base': '14px',
+    '--rte-line-height-base': '20px',
+    '--rte-font-size-code': '.9em',
   }
 
   const window = {
@@ -387,6 +394,25 @@ group('Agents window (molten)')
   check('skips variables Cursor does not define', env.css().includes('--cursor-font-size-xl'), false)
   env.press('Equal')
   check('a keypress rescales them', env.css().includes('--cursor-font-size-transcript: 27px !important;'), true)
+}
+{
+  const env = createEnv({ hasParts: false, molten: true })
+  check('zooms the plan tab', env.css().includes('[data-component="plan-tab-body"]'), true)
+  check('zooms the voice transcript', env.css().includes('[data-component="voice-call-transcript-panel"]'), true)
+  check('no editor rule without an editor', env.css().includes('.ProseMirror'), false)
+}
+{
+  const sheet = { cssRules: [{ style: Object.assign(['--rte-font-size-base', '--rte-line-height-base', '--rte-font-size-code', '--rte-page-fill'], {}) }] }
+  const env = createEnv({
+    hasParts: false,
+    molten: true,
+    extra: ['[data-component="plan-tab-body"] .ProseMirror'],
+    styleSheets: [sheet],
+  })
+  const css = env.css()
+  check('scales the plan editor text', css.includes('[data-component="plan-tab-body"] .ProseMirror { --rte-font-size-base: 23.8px !important; --rte-line-height-base: 34px !important; }'), true)
+  check('leaves relative editor sizes alone', css.includes('--rte-font-size-code'), false)
+  check('only the surface holding the editor', css.includes('.ui-prompt-input .ProseMirror'), false)
 }
 {
   const env = createEnv({ hasParts: false })

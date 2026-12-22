@@ -33,7 +33,7 @@ The one-time reload prompt comes from Custom UI Style applying the patch. After 
 | `composerZoom.minZoom` | `1` | Lower bound, so the composer can't shrink out of sight |
 | `composerZoom.maxZoom` | `3` | Upper bound, so the composer can't overflow the window |
 | `composerZoom.separatePerWindow` | `true` | Keep separate levels for the IDE and Agents windows; turn off to share one |
-| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input` | Elements to zoom; change only if a Cursor update renames one |
+| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]` | Elements to zoom; change only if a Cursor update renames one |
 | `composerZoom.modifiers` | `[]` | Required modifiers. Empty means the platform default |
 | `composerZoom.growKey` | `Equal` | [`KeyboardEvent.code`](https://developer.mozilla.org/docs/Web/API/UI_Events/Keyboard_event_code_values) that grows |
 | `composerZoom.shrinkKey` | `Minus` | `KeyboardEvent.code` that shrinks |

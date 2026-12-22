@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The Agents window's plan tab and voice call transcript now follow the chat's zoom. The default `composerZoom.selector` adds `[data-component="plan-tab-body"]` and `[data-component="voice-call-transcript-panel"]`; if you changed the setting yourself, add those two to it
+- The plan is drawn by Cursor's rich-text editor, which sets some of its text sizes in fixed pixels rather than through the shared text-size variables. Those sizes are now scaled too, read from each zoomed surface's own editor, and applied again when a plan tab opens after the window has loaded
+
 ## 0.2.1
 
 - Fixed menus in Cursor's Agents window, such as the model picker, opening far from their button and closing as soon as the mouse was released. That window positions menus by comparing an element's on-screen size with its CSS size, which CSS `zoom` throws off. The Agents window is now enlarged through Cursor's own text-size variables instead: text and line spacing grow, icons and padding keep their size, and menus stay where they belong. The IDE window still uses `zoom`

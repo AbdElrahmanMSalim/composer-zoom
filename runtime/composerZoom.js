@@ -29,7 +29,7 @@
   // rule rather than letting the two zoom factors multiply.
   const DEFAULTS = {
     selector:
-      '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input',
+      '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]',
     defaultZoom: 1.7,
     step: 0.1,
     minZoom: 1,
@@ -171,14 +171,100 @@
     )
   }
 
+  // The plan tab renders through Cursor's rich-text editor, which sizes its
+  // text with its own variables, some of them fixed pixel values rather than
+  // the shared scale above. Those are read from the editor itself, so our own
+  // rule is switched off while reading or each render would compound the last.
+  const EDITOR_SELECTOR = '.ProseMirror'
+  const EDITOR_VARIABLE = /^--rte-[a-z0-9-]*(font-size|line-height)[a-z-]*$/
+  let editorVariableNames = null
+
+  const listEditorVariables = () => {
+    if (editorVariableNames) return editorVariableNames
+    const names = new Set()
+    for (const sheet of Array.from(document.styleSheets || [])) {
+      let rules
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules || [])) {
+        const style = rule.style
+        if (!style) continue
+        for (let index = 0; index < style.length; index += 1) {
+          if (EDITOR_VARIABLE.test(style[index])) names.add(style[index])
+        }
+      }
+    }
+    editorVariableNames = [...names]
+    return editorVariableNames
+  }
+
+  const findEditor = () => {
+    for (const part of listSelectors(config.selector)) {
+      const editor = document.querySelector(`${part} ${EDITOR_SELECTOR}`)
+      if (editor) return editor
+    }
+    return null
+  }
+
+  // Read per surface: the prompt input and the plan each configure their own
+  // editor, and one surface's sizes must not be copied onto the other.
+  const readEditorScales = () =>
+    listSelectors(config.selector)
+      .map((part) => {
+        const editor = document.querySelector(`${part} ${EDITOR_SELECTOR}`)
+        if (!editor) return null
+        const style = window.getComputedStyle(editor)
+        const entries = listEditorVariables()
+          .map((name) => [name, style.getPropertyValue(name).trim()])
+          .filter(([, value]) => /^[0-9.]+px$/.test(value))
+          .map(([name, value]) => [name, Number.parseFloat(value)])
+        return entries.length ? [part, entries] : null
+      })
+      .filter(Boolean)
+
+  const withoutOwnRule = (read) => {
+    const sheet = getStyleElement().sheet
+    if (sheet) sheet.disabled = true
+    try {
+      return read()
+    } finally {
+      if (sheet) sheet.disabled = false
+    }
+  }
+
+  let hasEditorRule = false
+
   const buildTypeRule = (zoom) => {
     const selectors = listSelectors(config.selector)
     const exclusions = selectors.map((part) => `:not(${part} *)`).join('')
     const outermost = selectors.map((part) => part + exclusions).join(', ')
-    const declarations = readTypeScale()
-      .map(([name, value]) => `${name}: ${snapZoom(value * zoom)}px !important;`)
-      .join(' ')
-    return `${outermost} { ${declarations} }`
+    const scale = (entries) =>
+      entries.map(([name, value]) => `${name}: ${snapZoom(value * zoom)}px !important;`).join(' ')
+    const rules = [`${outermost} { ${scale(readTypeScale())} }`]
+    const editorScales = withoutOwnRule(readEditorScales)
+    hasEditorRule = Boolean(findEditor())
+    for (const [part, entries] of editorScales) rules.push(`${part} ${EDITOR_SELECTOR} { ${scale(entries)} }`)
+    return rules.join('\n')
+  }
+
+  // The plan tab opens long after the window settles, so watch for an editor
+  // appearing inside a zoomed surface and render once more when it does.
+  const watchForEditors = () => {
+    if (!isMoltenWindow || typeof MutationObserver === 'undefined' || !document.body) return
+    let pending = false
+    const observer = new MutationObserver(() => {
+      if (pending) return
+      pending = true
+      window.requestAnimationFrame(() => {
+        pending = false
+        const hasEditor = Boolean(findEditor())
+        if (hasEditor !== hasEditorRule) applyStoredZoom()
+      })
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
   }
 
   const renderZoom = (zoom) => {
@@ -260,6 +346,7 @@
   const install = () => {
     applyStoredZoom()
     watchUntilResolved()
+    watchForEditors()
     window.addEventListener('keydown', handleKeyDown, true)
     window.addEventListener('storage', handleStorageChange)
   }
