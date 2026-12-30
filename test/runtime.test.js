@@ -14,7 +14,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'runtime', 'composerZo
 
 const IDE_PARTS = '.part.editor, .part.activitybar, .part.sidebar, .part.panel'
 const DEFAULT_COMPOSER =
-  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]'
+  '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"], [data-component="pr-tab-content"], [data-component="project-page"]'
 
 // The generated file is the prelude and the runtime concatenated, so the seam
 // between them needs covering too: settings assigned straight onto the stub
@@ -70,6 +70,8 @@ const createEnv = ({
     '--cursor-line-height-base': '18px',
     '--cursor-font-size-transcript': '15px',
     '--cursor-line-height-transcript': '24px',
+    '--cursor-height-md': '24px',
+    '--origin-review-code-line-height': '20px',
     '--rte-font-size-base': '14px',
     '--rte-line-height-base': '20px',
     '--rte-font-size-code': '.9em',
@@ -417,6 +419,20 @@ group('Agents window (molten)')
 {
   const env = createEnv({ hasParts: false })
   check('the classic workbench still uses zoom', env.zoom(), '1.7')
+}
+
+{
+  const css = createEnv({ hasParts: false, molten: true }).css()
+  const pageRule = css.split('\n').find((rule) => rule.includes('--cursor-height-md')) ?? ''
+  check('task rows grow with their text', pageRule.includes('--cursor-height-md: 40.8px !important;'), true)
+  check('pull request log lines too', pageRule.includes('--origin-review-code-line-height: 34px !important;'), true)
+  check('covers both pages', ['[data-component="pr-tab-content"]:not', '[data-component="project-page"]:not'].every((page) => pageRule.includes(page)), true)
+  check('leaves the chat controls alone', pageRule.startsWith('[data-component="pr-tab-content"]'), true)
+  check('reaches code line heights set inside', css.includes('[data-component="project-page"] * { --user-code-line-height: 34px !important; }'), true)
+}
+{
+  const css = createEnv({ hasParts: false, molten: true, config: { selector: '.mine' } }).css()
+  check('a custom selector adds no pages', css.includes('--cursor-height-md'), false)
 }
 
 group('Agents window page patch')

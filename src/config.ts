@@ -23,7 +23,7 @@ const NON_MAC_MODIFIERS: readonly Modifier[] = ['ctrl', 'alt']
 
 const DEFAULTS = {
   selector:
-    '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]',
+    '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"], [data-component="pr-tab-content"], [data-component="project-page"]',
   defaultZoom: 1.7,
   step: 0.1,
   minZoom: 1,

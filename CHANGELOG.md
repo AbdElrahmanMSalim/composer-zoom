@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Pull requests and project pages (Tasks and the rest) in the Agents window now follow the chat's zoom. The default `composerZoom.selector` adds `[data-component="pr-tab-content"]` and `[data-component="project-page"]`; if you changed the setting yourself, add those two to it. Their rows and buttons grow with the text, since Cursor gives them fixed heights. Code in a pull request's Changes tab keeps the size set by Cursor's own code font setting
+- Large headings now zoom along with the rest of the text
+- A plan opened while the prompt input was already on screen could keep its fixed-pixel text sizes. Each surface is now watched separately
+
 ## 0.2.2
 
 - The Agents window's plan tab and voice call transcript now follow the chat's zoom. The default `composerZoom.selector` adds `[data-component="plan-tab-body"]` and `[data-component="voice-call-transcript-panel"]`; if you changed the setting yourself, add those two to it

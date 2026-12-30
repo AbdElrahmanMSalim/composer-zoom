@@ -1,12 +1,16 @@
 # Composer Zoom
 
-Resize Cursor's chat pane with a keyboard shortcut. Replies, code blocks and the composer all scale together, so the text you read gets bigger along with the text you type. The change is instant — no settings file to edit, no window reload, no restart. The IDE window and the Agents window each remember their own zoom level.
+[Open VSX](https://open-vsx.org/extension/AbdelrahmanMSalim/composer-zoom) · [GitHub](https://github.com/AbdElrahmanMSalim/composer-zoom) · [Changelog](https://github.com/AbdElrahmanMSalim/composer-zoom/blob/main/CHANGELOG.md) · [Report a problem](https://github.com/AbdElrahmanMSalim/composer-zoom/issues)
+
+Resize Cursor's chat with a keyboard shortcut. Replies, code blocks and the prompt input scale together, and the change is instant, with no reload. The IDE window and the Agents window each remember their own zoom level.
 
 ![Growing, shrinking and resetting the chat pane with the keyboard](https://raw.githubusercontent.com/AbdElrahmanMSalim/composer-zoom/main/media/demo.gif)
 
-Cursor 3's Agents window is built from its own bundle, which keeps the conversation and the prompt input in separate parts of the page, so both are named in the default selector and scale together:
+In Cursor 3's Agents window, the replies and the prompt input scale together. The plan tab, voice call transcript, pull requests and project pages (such as Tasks) follow the same zoom:
 
 ![The Agents window replies and prompt input at several zoom levels](https://raw.githubusercontent.com/AbdElrahmanMSalim/composer-zoom/main/media/demo-agents.gif)
+
+## Shortcuts
 
 | Shortcut (macOS) | Shortcut (Windows / Linux) | Action |
 | --- | --- | --- |
@@ -16,13 +20,30 @@ Cursor 3's Agents window is built from its own bundle, which keeps the conversat
 
 On macOS that's Command and Option. Shift is ignored, so reaching for <kbd>+</kbd> with Shift held works the same as the unshifted key.
 
-## Installing
+## Install
 
-Install from the extensions pane and accept the one-time reload prompt. That's it.
+1. In Cursor, open the Extensions pane (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on Windows and Linux), search for **Composer Zoom** and click **Install**. Or run this in a terminal:
 
-Cursor exposes no API for styling its own interface, so the actual resizing is done by a small script injected into Cursor's UI. This extension does not do that injection itself — it delegates to [Custom UI Style](https://open-vsx.org/extension/subframe7536/custom-ui-style), which is declared as a dependency and installs automatically. That extension owns the risky parts: patching Cursor's application files, keeping the integrity checksums in `product.json` consistent, backing up the originals, and re-applying after a Cursor update. This extension only generates the script from your settings and registers it, which keeps it small and reviewable.
+   ```bash
+   cursor --install-extension AbdelrahmanMSalim.composer-zoom
+   ```
 
-The one-time reload prompt comes from Custom UI Style applying the patch. After that, zooming is instant and no further reloads are needed unless you change a setting.
+2. Accept the prompt to reload.
+3. For the Agents window, quit Cursor completely and open it again.
+
+[Custom UI Style](https://open-vsx.org/extension/subframe7536/custom-ui-style), which Composer Zoom depends on, is installed with it.
+
+### From a .vsix file
+
+Download the file from [Open VSX](https://open-vsx.org/extension/AbdelrahmanMSalim/composer-zoom) and install Custom UI Style first. Then run **Extensions: Install from VSIX...** from the Command Palette and choose the file.
+
+### After a Cursor update
+
+An update replaces Cursor's files and removes the script. Open an editor window (not only the Agents window), accept the prompt to apply it again, then quit and reopen Cursor. If no prompt appears, run **Composer Zoom: Apply Settings and Reload**.
+
+### Uninstall
+
+Run **Composer Zoom: Remove Injected Script** from the Command Palette, accept the reload, then uninstall the extension and restart Cursor.
 
 ## Settings
 
@@ -33,7 +54,7 @@ The one-time reload prompt comes from Custom UI Style applying the patch. After 
 | `composerZoom.minZoom` | `1` | Lower bound, so the composer can't shrink out of sight |
 | `composerZoom.maxZoom` | `3` | Upper bound, so the composer can't overflow the window |
 | `composerZoom.separatePerWindow` | `true` | Keep separate levels for the IDE and Agents windows; turn off to share one |
-| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]` | Elements to zoom; change only if a Cursor update renames one |
+| `composerZoom.selector` | `.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"], [data-component="pr-tab-content"], [data-component="project-page"]` | Elements to zoom; change only if a Cursor update renames one |
 | `composerZoom.modifiers` | `[]` | Required modifiers. Empty means the platform default |
 | `composerZoom.growKey` | `Equal` | [`KeyboardEvent.code`](https://developer.mozilla.org/docs/Web/API/UI_Events/Keyboard_event_code_values) that grows |
 | `composerZoom.shrinkKey` | `Minus` | `KeyboardEvent.code` that shrinks |
@@ -50,27 +71,34 @@ The `modifiers` values are DOM names: `meta` is Command (⌘) on macOS, and `alt
 - **Composer Zoom: Apply Settings and Reload** — regenerate and re-register the script, then reload. Use this if the shortcuts stop responding, such as after a Cursor update.
 - **Composer Zoom: Remove Injected Script** — deregister the script so Cursor is left untouched.
 
-## How the two windows are told apart
+## How it gets into Cursor
 
-The IDE window and the Agents window both load the same `workbench.html`, so the same script runs in both. They're distinguished by workbench structure: the IDE window renders an editor area, activity bar, sidebar and panel, while the Agents window renders none of them. Matching on any one of the four means hiding your panel or activity bar can't confuse it.
+Cursor has no API for styling its own interface, so the resizing is done by a small script loaded into Cursor's page:
+
+- **IDE window**: [Custom UI Style](https://open-vsx.org/extension/subframe7536/custom-ui-style) patches Cursor's workbench files to load it. It also keeps the checksums in `product.json` consistent and backs up the originals.
+- **Agents window** (Cursor 3.32 and later): this window loads a different page, which Custom UI Style doesn't touch. Composer Zoom copies its script next to `molten/dist/renderer/index.html` in Cursor's install folder and adds one marked `<script>` tag.
+
+The IDE window is enlarged with CSS `zoom`. The Agents window is enlarged through Cursor's own text-size variables instead, because `zoom` throws off where that window opens its menus. Text and line spacing grow there, while most icons and padding keep their size.
+
+An element nested inside another match of `composerZoom.selector` is left out, so nothing is zoomed twice. That holds for selectors you add yourself too.
+
+### How the two windows are told apart
+
+Before Cursor 3.32, the IDE window and the Agents window both loaded the same `workbench.html`, so the same script ran in both. There, they're distinguished by workbench structure: the IDE window renders an editor area, activity bar, sidebar and panel, while the Agents window renders none of them. Matching on any one of the four means hiding your panel or activity bar can't confuse it.
 
 Because the workbench boots asynchronously, an IDE window has no parts yet at load and momentarily looks like the Agents window. The script re-resolves as the UI fills in and again on every keypress, by which point the answer is unambiguous.
 
-## Known limitations
+## Troubleshooting
 
-Shortcuts don't fire while focus is inside an iframe-based panel, such as the built-in browser preview, because the keystroke never reaches the workbench window. Click back into the editor or chat and they respond again.
+**The shortcuts do nothing after installing.** Accept the reload prompt, then quit Cursor completely and open it again. If that doesn't help, run **Composer Zoom: Apply Settings and Reload** in an IDE window and restart once more.
 
-A Cursor update replaces the application files and removes the patch. Custom UI Style detects this and offers to re-apply; if the shortcuts are dead after an update, that prompt was likely dismissed. Run **Composer Zoom: Apply Settings and Reload** to restore it.
+**The shortcuts do nothing while a browser preview is focused.** Keys pressed inside an embedded page never reach Cursor's window. Click back into the editor or chat first.
 
-Because Cursor's DOM is internal and unversioned, a future release could rename any of the elements the default selector names. The `composerZoom.selector` setting exists as an escape hatch so you don't have to wait for an extension update.
+**Part of the chat stopped zooming after a Cursor update.** Cursor may have renamed that element. You can add its new name to `composerZoom.selector` without waiting for an extension update, and please [report it](https://github.com/AbdElrahmanMSalim/composer-zoom/issues).
 
-The default names three elements because Cursor's two layouts differ. The classic workbench wraps the replies and the input together in the chat pane, so one name covers both. The Agents window is a separate bundle that mounts the conversation and the prompt input as siblings, so each is named: `.composer-react-transcript-root` for the replies and `.agent-prompt-input-root` for the input. Nothing is zoomed twice: `zoom` compounds down the tree, so any element that sits inside another match — the conversation root inside the IDE chat pane, for instance — is excluded from the rule. That holds for selectors you add yourself too.
+**Code in a pull request's Changes tab doesn't zoom.** It keeps the size set by Cursor's own code font setting.
 
-Cursor 3.32 rebuilt the Agents window again, so the default also names `.mg-transcript-scroller` for its replies and `.ui-prompt-input` for its input. That window loads its own page, which Custom UI Style doesn't patch, so Composer Zoom patches it itself: it copies the script next to `molten/dist/renderer/index.html` in Cursor's install folder and adds one marked `<script>` tag. A Cursor update drops the tag; Composer Zoom adds it back when it next starts in an editor window and asks you to restart.
-
-In the Agents window the chat is enlarged through Cursor's own text-size variables rather than CSS `zoom`, because `zoom` throws off where that window opens its menus. Text and line spacing grow; icons and padding stay as they are.
-
-Right after Cursor updates itself, it may warn that your installation "appears to be corrupt". Cursor reads the checksums of its own files once at launch, and Custom UI Style re-patches those files during the session that follows an update, so for the rest of that session the two disagree. Quitting Cursor and starting it again clears the warning; the files on disk and the checksums beside them already match by then. Nothing is broken, and the warning is not specific to this extension — any extension that patches the workbench produces it.
+**Cursor says its installation "appears to be corrupt".** This can appear right after an update, because Custom UI Style changes Cursor's files after Cursor has read their checksums. Quit Cursor and open it again to clear it. Any extension that patches Cursor this way can cause it.
 
 ## Development
 
@@ -85,6 +113,10 @@ The code is in two halves that cannot see each other. `src/` is the extension ho
 
 `test/runtime.test.js` exercises the runtime under a stubbed DOM, covering the window detection, the boot race, step math and clamping, modifier matching, and cross-window sync.
 
+## See also
+
+[Smart RTL Chat](https://github.com/AbdElrahmanMSalim/smart-rtl) ([Open VSX](https://open-vsx.org/extension/AbdelrahmanMSalim/smart-rtl)) lays out Arabic, Persian and Hebrew right-to-left in Cursor's chat and leaves English on the left. The two work together.
+
 ## License
 
-MIT
+[MIT](https://github.com/AbdElrahmanMSalim/composer-zoom/blob/main/LICENSE)

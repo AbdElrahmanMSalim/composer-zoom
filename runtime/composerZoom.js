@@ -29,7 +29,7 @@
   // rule rather than letting the two zoom factors multiply.
   const DEFAULTS = {
     selector:
-      '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"]',
+      '.composer-bar[data-composer-status], .composer-react-transcript-root, .agent-prompt-input-root, .mg-transcript-scroller, .ui-prompt-input, [data-component="plan-tab-body"], [data-component="voice-call-transcript-panel"], [data-component="pr-tab-content"], [data-component="project-page"]',
     defaultZoom: 1.7,
     step: 0.1,
     minZoom: 1,
@@ -154,7 +154,7 @@
   // button. That window sizes all of its text through these variables, so it
   // is scaled through them instead: text grows, geometry stays honest.
   const isMoltenWindow = Boolean(window.location && window.location.protocol === 'cursor-file:')
-  const TYPE_SCALE = ['xs', 'sm', 'base', 'lg', 'xl', 'transcript']
+  const TYPE_SCALE = ['2xs', 'xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', 'transcript']
   const TYPE_VARIABLES = TYPE_SCALE.flatMap((size) => [
     `--cursor-font-size-${size}`,
     `--cursor-line-height-${size}`,
@@ -162,14 +162,26 @@
 
   // Read from just outside the first zoomed element, which inherits Cursor's
   // own values (the user's chat text size included) without our override.
-  const readTypeScale = () => {
+  const readVariables = (names) => {
     const match = document.querySelector(config.selector)
     const source = (match && match.parentElement) || document.documentElement
     const style = window.getComputedStyle(source)
-    return TYPE_VARIABLES.map((name) => [name, Number.parseFloat(style.getPropertyValue(name))]).filter(
+    return names.map((name) => [name, Number.parseFloat(style.getPropertyValue(name))]).filter(
       ([, value]) => Number.isFinite(value),
     )
   }
+
+  // Pull requests and project pages lay text out in rows and lines of fixed
+  // height, so there the heights have to grow with the text or lines overlap.
+  // Only those pages: the chat reads fine with its controls at their own size.
+  const PAGE_SELECTORS = ['[data-component="pr-tab-content"]', '[data-component="project-page"]']
+  const PAGE_VARIABLES = [
+    ...['sm', 'md', 'lg', 'xl', '2xl'].map((size) => `--cursor-height-${size}`),
+    '--origin-review-code-line-height',
+  ]
+  // Cursor sets this one on an element inside the page, out of reach of a value
+  // inherited from the page itself, so it is overridden on every descendant.
+  const PAGE_CODE_LINE_HEIGHT = ['--user-code-line-height', 20]
 
   // The plan tab renders through Cursor's rich-text editor, which sizes its
   // text with its own variables, some of them fixed pixel values rather than
@@ -201,13 +213,13 @@
     return editorVariableNames
   }
 
-  const findEditor = () => {
-    for (const part of listSelectors(config.selector)) {
-      const editor = document.querySelector(`${part} ${EDITOR_SELECTOR}`)
-      if (editor) return editor
-    }
-    return null
-  }
+  // Names the surfaces holding an editor right now. The prompt input nearly
+  // always holds one, so "is there any editor" would miss a plan or a pull
+  // request opening beside it.
+  const listEditorSurfaces = () =>
+    listSelectors(config.selector)
+      .filter((part) => document.querySelector(`${part} ${EDITOR_SELECTOR}`))
+      .join(', ')
 
   // Read per surface: the prompt input and the plan each configure their own
   // editor, and one surface's sizes must not be copied onto the other.
@@ -235,7 +247,7 @@
     }
   }
 
-  let hasEditorRule = false
+  let renderedEditorSurfaces = ''
 
   const buildTypeRule = (zoom) => {
     const selectors = listSelectors(config.selector)
@@ -243,9 +255,14 @@
     const outermost = selectors.map((part) => part + exclusions).join(', ')
     const scale = (entries) =>
       entries.map(([name, value]) => `${name}: ${snapZoom(value * zoom)}px !important;`).join(' ')
-    const rules = [`${outermost} { ${scale(readTypeScale())} }`]
+    const rules = [`${outermost} { ${scale(readVariables(TYPE_VARIABLES))} }`]
+    const pages = PAGE_SELECTORS.filter((page) => selectors.includes(page))
+    if (pages.length) {
+      rules.push(`${pages.map((page) => page + exclusions).join(', ')} { ${scale(readVariables(PAGE_VARIABLES))} }`)
+      rules.push(`${pages.map((page) => `${page} *`).join(', ')} { ${scale([PAGE_CODE_LINE_HEIGHT])} }`)
+    }
     const editorScales = withoutOwnRule(readEditorScales)
-    hasEditorRule = Boolean(findEditor())
+    renderedEditorSurfaces = listEditorSurfaces()
     for (const [part, entries] of editorScales) rules.push(`${part} ${EDITOR_SELECTOR} { ${scale(entries)} }`)
     return rules.join('\n')
   }
@@ -260,8 +277,7 @@
       pending = true
       window.requestAnimationFrame(() => {
         pending = false
-        const hasEditor = Boolean(findEditor())
-        if (hasEditor !== hasEditorRule) applyStoredZoom()
+        if (listEditorSurfaces() !== renderedEditorSurfaces) applyStoredZoom()
       })
     })
     observer.observe(document.body, { childList: true, subtree: true })
